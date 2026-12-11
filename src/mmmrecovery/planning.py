@@ -42,6 +42,24 @@ def channel_revenue(sim: Simulation, multipliers: np.ndarray) -> np.ndarray:
     return np.array(revenue)
 
 
+def marginal_roi(sim: Simulation, step: float = 0.01) -> np.ndarray:
+    """True revenue from the next dollar of each channel at its historical spend.
+
+    A central difference of each channel's true revenue for a small proportional
+    change in its spend. Unlike average ROI, this is what a budget move earns.
+    """
+    spend = sim.truth["spend"].to_numpy()
+    n = len(spend)
+    out = np.empty(n)
+    for i in range(n):
+        up, down = np.ones(n), np.ones(n)
+        up[i] += step
+        down[i] -= step
+        gain = channel_revenue(sim, up)[i] - channel_revenue(sim, down)[i]
+        out[i] = gain / (2 * step * spend[i])
+    return out
+
+
 def plan_lift(sim: Simulation, multipliers: np.ndarray) -> float:
     """Extra true revenue from a plan compared with the historical allocation."""
     ones = np.ones(len(sim.config.channels))

@@ -6,6 +6,7 @@ import pytest
 from mmmrecovery.planning import (
     channel_revenue,
     linear_plan,
+    marginal_roi,
     plan_lift,
     true_optimal_plan,
 )
@@ -53,3 +54,24 @@ def test_linear_plan_moves_budget_from_lowest_to_highest_roi():
 
 def test_plan_lift_is_zero_for_the_current_plan():
     assert plan_lift(SIM, np.ones(N_CHANNELS)) == pytest.approx(0.0, abs=1e-6)
+
+
+def test_marginal_roi_is_below_average_roi_where_the_curve_is_concave():
+    truth = SIM.truth.set_index("channel")
+    marginal = dict(zip(truth.index, marginal_roi(SIM)))
+
+    # Slope-1 Hill curves are concave from zero spend, so the next dollar earns less.
+    for channel in SIM.config.channels:
+        if channel.slope == 1.0:
+            assert 0.0 < marginal[channel.name] < truth.loc[channel.name, "roi"]
+
+
+def test_marginal_roi_predicts_the_revenue_from_a_small_extra_spend():
+    spend = SIM.truth["spend"].to_numpy()
+    step = 0.001
+    multipliers = np.ones(N_CHANNELS)
+    multipliers[0] += step
+
+    gain = channel_revenue(SIM, multipliers)[0] - channel_revenue(SIM, np.ones(N_CHANNELS))[0]
+
+    assert gain == pytest.approx(marginal_roi(SIM)[0] * step * spend[0], rel=0.01)
