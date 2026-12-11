@@ -20,7 +20,7 @@ METHODS = [
     "Meridian, national",
     "Meridian, geo, weekly effects",
     "Meridian, geo, 14 knots",
-    "Meridian, geo, weekly + search lift test",
+    "Meridian, geo, 14 knots + search lift test",
 ]
 MERIDIAN_BLUE = "#257de0"
 OLS_ORANGE = "#f47230"

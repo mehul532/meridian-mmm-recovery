@@ -24,6 +24,11 @@ def test_summarize_roi_pools_chains_and_reports_central_interval():
     assert summary.loc["b", "roi_hi"] == pytest.approx(3.0 + 0.1645, abs=0.01)
 
 
+def test_sampler_settings_need_two_chains_for_rhat():
+    with pytest.raises(ValueError, match="2 chains"):
+        SamplerSettings(n_chains=1)
+
+
 @pytest.mark.slow
 def test_meridian_fit_returns_one_roi_row_per_channel():
     pytest.importorskip("meridian")
@@ -31,10 +36,13 @@ def test_meridian_fit_returns_one_roi_row_per_channel():
     channels = list(sim.truth["channel"])
 
     fit = fit_meridian(sim.data, channels, ["price_index"],
-                       SamplerSettings(n_chains=1, n_adapt=20, n_burnin=20, n_keep=20),
+                       SamplerSettings(n_chains=2, n_adapt=20, n_burnin=20, n_keep=20),
                        seed=0, knots=4)
 
     assert list(fit.roi["channel"]) == channels
     assert (fit.roi["roi_lo"] <= fit.roi["roi_mean"]).all()
     assert (fit.roi["roi_mean"] <= fit.roi["roi_hi"]).all()
-    assert np.isfinite(fit.max_rhat)
+    # A 20-draw smoke test need not converge; it only has to report its diagnostics.
+    assert not np.isnan(fit.max_rhat)
+    assert fit.worst_param
+    assert 0.0 <= fit.max_divergent_share <= 1.0

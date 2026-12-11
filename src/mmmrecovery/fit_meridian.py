@@ -20,9 +20,13 @@ class SamplerSettings:
     """NUTS settings passed to ``Meridian.sample_posterior``."""
 
     n_chains: int = 4
-    n_adapt: int = 2000
+    n_adapt: int = 500
     n_burnin: int = 500
     n_keep: int = 500
+
+    def __post_init__(self):
+        if self.n_chains < 2:
+            raise ValueError("R-hat compares chains, so at least 2 chains are needed")
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,8 @@ class MeridianFit:
     roi: pd.DataFrame  # channel, roi_mean, roi_median, roi_lo, roi_hi
     max_rhat: float  # worst R-hat over every model parameter
     roi_rhat: float  # worst R-hat over the channel ROIs
+    worst_param: str  # the parameter with the worst R-hat
+    max_divergent_share: float  # largest share of divergent transitions in any one chain
     seconds: float
     model: object  # meridian.model.model.Meridian
 
@@ -104,7 +110,12 @@ def fit_meridian(data: pd.DataFrame, channels: list[str], controls: list[str],
     analysis = analyzer.Analyzer(mmm)
     roi = summarize_roi(np.asarray(analysis.roi()), channels)
     rhat = analysis.get_rhat()
-    max_rhat = float(np.nanmax([np.nanmax(np.asarray(v)) for v in rhat.values()]))
-    roi_rhat = float(np.nanmax(np.asarray(rhat["roi_m"])))
-    return MeridianFit(roi=roi, max_rhat=max_rhat, roi_rhat=roi_rhat, seconds=seconds,
-                       model=mmm)
+    worst = {name: float(np.nanmax(np.asarray(v))) for name, v in rhat.items()
+             if np.isfinite(np.asarray(v, dtype=float)).any()}
+    worst_param = max(worst, key=worst.get)
+    diverging = np.asarray(mmm.inference_data.sample_stats["diverging"], dtype=float)
+    max_divergent_share = float(diverging.reshape(diverging.shape[0], -1).mean(axis=1).max())
+    return MeridianFit(roi=roi, max_rhat=worst[worst_param],
+                       roi_rhat=float(np.nanmax(np.asarray(rhat["roi_m"]))),
+                       worst_param=worst_param, max_divergent_share=max_divergent_share,
+                       seconds=seconds, model=mmm)
