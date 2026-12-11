@@ -46,4 +46,5 @@ def summarize(scored: pd.DataFrame) -> pd.DataFrame:
     """
     keys = ["method", "seed"] if "seed" in scored.columns else ["method"]
     runs = scored.groupby(keys).apply(_per_run, include_groups=False).reset_index()
-    return runs.groupby("method")[["mape", "coverage", "rank_corr", "best_channel_found"]].mean().reset_index()
+    columns = ["mape", "coverage", "rank_corr", "best_channel_found"]
+    return runs.groupby("method")[columns].mean().reset_index()
