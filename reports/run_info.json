@@ -1,0 +1,31 @@
+{
+  "versions": {
+    "python": "3.12.3",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "statsmodels": "0.14.6",
+    "google-meridian": "2.2.2",
+    "tensorflow": "2.21.0",
+    "jax": "0.12.1"
+  },
+  "sampler": {
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 500
+  },
+  "seeds_done": [
+    0,
+    1,
+    2
+  ],
+  "spend_change_limit": 0.3,
+  "geo_knots": 14,
+  "sim_config": {
+    "n_geos": 20,
+    "n_weeks": 104,
+    "noise_share": 0.03
+  },
+  "minutes": 56.8
+}
