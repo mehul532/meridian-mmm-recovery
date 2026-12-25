@@ -7,6 +7,7 @@ import pytest
 from mmmrecovery.simulate import (
     Channel,
     SimConfig,
+    _flighting,
     aggregate_to_national,
     geometric_adstock,
     hill,
@@ -141,3 +142,15 @@ def test_national_aggregation_preserves_totals_and_adds_time_controls():
     assert {"season_sin1", "season_cos1", "season_sin2", "season_cos2", "trend"} <= set(
         national.columns
     )
+
+
+def test_two_channels_flighting_correlates_at_the_square_of_the_shared_correlation():
+    channels = tuple(
+        Channel(name, roi=1.0, alpha=0.1, ec=1.0, slope=1.0, cost_per_unit=0.1, units_per_capita=1.0)
+        for name in ("a", "b")
+    )
+    config = SimConfig(n_weeks=100_000, channels=channels, media_correlation=0.6)
+
+    flights = np.log(_flighting(np.random.default_rng(0), config))
+
+    assert np.corrcoef(flights)[0, 1] == pytest.approx(0.36, abs=0.02)
