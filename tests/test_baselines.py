@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.formula.api as smf
 
 from mmmrecovery.baselines import ols_roi_geo, ols_roi_national
 
@@ -51,6 +52,20 @@ def test_geo_ols_interval_contains_the_estimate_and_widens_with_noise():
     quiet_width = (quiet["roi_hi"] - quiet["roi_lo"]).mean()
     noisy_width = (noisy["roi_hi"] - noisy["roi_lo"]).mean()
     assert noisy_width > quiet_width
+
+
+def test_geo_ols_reports_90_percent_intervals_clustered_by_geo():
+    data = _linear_panel(noise_sd=0.5)
+
+    est = ols_roi_geo(data, CHANNELS, ["price_index"]).set_index("channel")
+
+    per_capita = data.assign(revenue=data["revenue"] / data["population"],
+                             **{c: data[f"{c}_spend"] / data["population"] for c in CHANNELS})
+    fit = smf.ols("revenue ~ tv + search + price_index + C(geo) + C(time)", per_capita).fit(
+        cov_type="cluster", cov_kwds={"groups": pd.factorize(data["geo"])[0]})
+    for channel in CHANNELS:
+        half_width = est.loc[channel, "roi_hi"] - est.loc[channel, "roi_mean"]
+        assert half_width == pytest.approx(1.6449 * fit.bse[channel], rel=1e-3)
 
 
 def test_national_ols_recovers_linear_spend_coefficients_exactly():

@@ -81,7 +81,7 @@ class SimConfig:
     trend_per_year: float = 0.03  # share of baseline
     price_effect: float = -0.6  # $ per person per one-sd price move
     noise_share: float = 0.03  # noise sd as a share of baseline per person
-    media_correlation: float = 0.6  # correlation of weekly flighting across channels
+    media_correlation: float = 0.6  # of each channel with shared flighting; two channels: 0.36
     start_date: str = "2024-01-01"
 
 

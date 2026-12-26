@@ -4,7 +4,11 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+
+from mmmrecovery.planning import plan_lift
+from mmmrecovery.simulate import SimConfig, simulate
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "run_study.py"
 
@@ -49,3 +53,23 @@ def test_keeps_the_lowest_rhat_attempt_when_none_converges(run_study, monkeypatc
 
     assert fit.max_rhat == 1.5
     assert len(attempts) == run_study.MAX_ATTEMPTS
+
+
+def test_plan_row_scores_a_plan_against_the_best_lift(run_study):
+    sim = simulate(SimConfig(n_geos=3, n_weeks=20), seed=0)
+    multipliers = np.array([1.1, 1.0, 1.0, 0.9])
+    lift = plan_lift(sim, multipliers)
+
+    row = run_study.plan_row(sim, "m", 0, multipliers, best_lift=4 * lift)
+
+    assert row["lift_share"] == pytest.approx(0.25)
+    assert (row["mult_tv"], row["mult_display"]) == (1.1, 0.9)
+
+
+def test_lift_test_replaces_the_prior_of_search_only(run_study):
+    sim = simulate(SimConfig(n_geos=3, n_weeks=20), seed=0)
+
+    (locs, scales), estimate = run_study.lift_test_prior(sim, seed=0)
+
+    assert locs == [0.2, pytest.approx(np.log(estimate)), 0.2, 0.2]
+    assert scales == [0.9, 0.15, 0.9, 0.9]
